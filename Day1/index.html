@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ramadan Auto Tracker · Sehri/Iftar · TayyabX</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 30% 40%, #0a1128, #0a0f1e 60%, #020617);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.2rem;
+            overflow-x: hidden;
+            color: #fff;
+        }
+
+        /* night sky background with stars, moon, particles */
+        .night-sky {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .moon {
+            position: absolute;
+            top: 6%;
+            right: 6%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle at 35% 35%, #fef9d7, #f9e47a);
+            border-radius: 50%;
+            box-shadow: 0 0 50px 20px rgba(255, 230, 140, 0.6);
+            z-index: 2;
+        }
+        .moon::before {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 15px;
+            width: 70px;
+            height: 70px;
+            background: #020617;
+            border-radius: 50%;
+            box-shadow: inset -2px -2px 8px #2d374b;
+        }
+
+        .star {
+            position: absolute;
+            background-color: #f8fafc;
+            border-radius: 50%;
+            box-shadow: 0 0 12px 2px #f1e9b0;
+            opacity: 0.9;
+            animation: twinkle 4s infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.3; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.3); }
+        }
+
+        .glow-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 200, 120, 0.3);
+            border-radius: 50%;
+            filter: blur(4px);
+            animation: floatGlow 8s infinite ease-in-out;
+        }
+        @keyframes floatGlow {
+            0% { transform: translateY(0) translateX(0); opacity: 0.2; }
+            50% { transform: translateY(-40px) translateX(20px); opacity: 0.8; }
+            100% { transform: translateY(0) translateX(0); opacity: 0.2; }
+        }
+
+        /* subtle islamic pattern */
+        .geo-pattern {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(45deg, rgba(230,200,140,0.02) 0px, rgba(230,200,140,0.02) 3px, transparent 3px, transparent 15px),
+                repeating-linear-gradient(135deg, rgba(200,170,100,0.02) 0px, rgba(200,170,100,0.02) 2px, transparent 2px, transparent 12px);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* main glass card */
+        .glass-container {
+            position: relative;
+            z-index: 20;
+            max-width: 800px;
+            width: 100%;
+            background: rgba(8, 18, 38, 0.4);
+            backdrop-filter: blur(16px) saturate(200%);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 3rem 3rem 2rem 2rem;
+            border: 1px solid rgba(255, 210, 120, 0.3);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 190, 80, 0.2) inset;
+            padding: 2rem 2rem 2.2rem;
+        }
+
+        /* header */
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffeac0, #e0b870);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px #ffb347;
+            margin-bottom: 0.2rem;
+        }
+        .today-roza {
+            font-size: 1.6rem;
+            font-weight: 500;
+            color: #f7d98c;
+            background: rgba(0,0,0,0.3);
+            display: inline-block;
+            padding: 0.2rem 2rem;
+            border-radius: 50px;
+            backdrop-filter: blur(4px);
+            margin-top: 0.3rem;
+            border: 1px solid #dba959;
+            box-shadow: 0 0 12px #feb45a;
+        }
+        .credit {
+            font-size: 1rem;
+            color: #c4b0e6;
+            margin-top: 0.6rem;
+            border-bottom: 1px dashed rgba(255,200,100,0.3);
+            padding-bottom: 0.5rem;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* dynamic status card */
+        .status-card {
+            background: rgba(15, 22, 45, 0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            padding: 1rem 2rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            border: 1px solid #f5b95a;
+            box-shadow: 0 0 25px #ffb34733;
+        }
+        .status-message {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #ffde9e;
+            text-shadow: 0 0 20px #ffa726;
+        }
+        .next-phase {
+            font-size: 1.3rem;
+            color: #dac292;
+        }
+
+        /* countdown display */
+        .countdown-panel {
+            text-align: center;
+            margin: 2rem 0 1.2rem;
+        }
+        .timer-label {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            color: #ecd8aa;
+            background: rgba(0,0,0,0.25);
+            display: inline-block;
+            padding: 0.4rem 2.5rem;
+            border-radius: 40px;
+            margin-bottom: 1.5rem;
+            border: 1px solid #e1b468;
+        }
+        .timer {
+            display: flex;
+            justify-content: center;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+        }
+        .time-block {
+            background: rgba(5, 10, 25, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 180, 60, 0.5);
+            border-radius: 30px;
+            padding: 1.5rem 1.5rem;
+            min-width: 140px;
+            box-shadow: 0 20px 30px -8px black, 0 0 0 1px rgba(255, 200, 80, 0.3) inset;
+            transition: 0.2s;
+        }
+        .time-block:hover {
+            border-color: #ffb85c;
+            box-shadow: 0 0 35px #fcaa35;
+        }
+        .time-number {
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #ffe6af;
+            text-shadow: 0 0 30px #ffaa33, 0 0 60px #b46f1a;
+        }
+        .time-label {
+            font-size: 1.5rem;
+            color: #edd5a2;
+            text-transform: uppercase;
+        }
+
+        /* iftar time info - small card */
+        .info-row {
+            display: flex;
+            justify-content: center;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+            margin: 2rem 0 0.8rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 80px;
+            padding: 1rem 1.5rem;
+            border: 1px dashed #dba959;
+        }
+        .info-item {
+            font-size: 1.3rem;
+        }
+        .info-item span {
+            color: #fcd48c;
+            font-weight: 600;
+        }
+
+        /* floating lanterns */
+        .lantern-left, .lantern-right {
+            position: absolute;
+            font-size: 3rem;
+            filter: drop-shadow(0 0 15px #fabe5a);
+            z-index: 10;
+            pointer-events: none;
+            animation: sway 5s infinite alternate ease-in-out;
+        }
+        .lantern-left { left: 2%; bottom: 8%; }
+        .lantern-right { right: 2%; top: 12%; transform: rotate(5deg); }
+        @keyframes sway {
+            0% { transform: translateY(0px) rotate(-3deg); }
+            100% { transform: translateY(-18px) rotate(4deg); }
+        }
+
+        /* footer */
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #bbaedb;
+            font-size: 1rem;
+            border-top: 1px dashed rgba(255, 170, 100, 0.4);
+            padding-top: 1.2rem;
+        }
+        .footer-bold {
+            font-weight: 500;
+            color: #f3cf8e;
+        }
+
+        /* modal popup when iftar reached (auto) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.3s;
+        }
+        .modal-card {
+            background: #172238;
+            border-radius: 70px 70px 40px 40px;
+            padding: 2.5rem 3rem;
+            border: 2px solid #fec46d;
+            box-shadow: 0 0 100px #fcb147, 0 0 30px #ffcd84 inset;
+            text-align: center;
+            transform: scale(0.8);
+            transition: 0.3s;
+        }
+        .modal-overlay.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-overlay.show .modal-card {
+            transform: scale(1);
+        }
+        .modal-card h3 {
+            font-size: 2.5rem;
+            color: #ffe49e;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px gold;
+        }
+        .modal-card p {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+        }
+        .modal-btn {
+            background: #dba544;
+            border: none;
+            padding: 0.8rem 2.5rem;
+            border-radius: 40px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #0a0e1c;
+            cursor: pointer;
+            box-shadow: 0 0 20px #ffe084;
+        }
+
+        @media (max-width: 550px) {
+            .timer { gap: 1rem; }
+            .time-block { min-width: 100px; padding: 1rem; }
+            .time-number { font-size: 3.5rem; }
+            .time-label { font-size: 1.1rem; }
+            .status-message { font-size: 1.6rem; }
+            .lantern-left, .lantern-right { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- background sky -->
+    <div class="night-sky">
+        <div class="moon"></div>
+        <div class="geo-pattern"></div>
+    </div>
+
+    <div class="lantern-left">🏮🏮</div>
+    <div class="lantern-right">🏮🏮</div>
+
+    <main class="glass-container">
+        <header>
+            <h1>🌙 Ramadan Coding Challenge – Day 1</h1>
+            <div class="today-roza" id="rozaDisplay">Loading Roza ...</div>
+            <div class="credit">Built by TayyabX</div>
+        </header>
+
+        <!-- dynamic status: Sehri or Iftar phase -->
+        <div class="status-card" id="statusCard">
+            <div class="status-message" id="phaseMessage">Determining time...</div>
+            <div class="next-phase" id="nextPhaseInfo"></div>
+        </div>
+
+        <!-- main countdown -->
+        <div class="countdown-panel">
+            <div class="timer-label" id="countdownLabel">⏳ Time remaining</div>
+            <div class="timer" id="timerDisplay">
+                <div class="time-block">
+                    <div class="time-number" id="hours">00</div>
+                    <div class="time-label">Hours</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-number" id="minutes">00</div>
+                    <div class="time-label">Minutes</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-number" id="seconds">00</div>
+                    <div class="time-label">Seconds</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- fixed times info (Sehri ends & Iftar starts) -->
+        <div class="info-row">
+            <div class="info-item"><span>🌅 Sehri ends:</span> 05:18 AM</div>
+            <div class="info-item"><span>🌇 Iftar time:</span> 6:42 PM</div>
+        </div>
+
+        <footer>
+            <span class="footer-bold">Day 1 Project – Ramadan 15 Days Coding Challenge</span><br>
+            “Follow the journey – #Tayyab Noor , <a href="https://www.linkedin.com/in/tayyabcode-vortex-11a295364/" target="_tayyab">Linkedin</a> , <a href="https://www.youtube.com/@ItsTayyabDeveloper" target="_tayyab">Youtube</a> ”
+        </footer>
+    </main>
+
+    <!-- modal for iftar celebration -->
+    <div class="modal-overlay" id="iftarModal">
+        <div class="modal-card">
+            <h3>🌙 Iftar Time!</h3>
+            <p>Break your fast.</p>
+            <button class="modal-btn" id="closeModal">🌴 Alhamdulillah</button>
+        </div>
+    </div>
+
+    <audio id="soundNotification" preload="auto">
+        <source src="data:audio/wav;base64,UklGRlwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YWEAAACAgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f38=" type="audio/wav">
+    </audio>
+
+    <script>
+        (function() {
+            // ---------- generate stars & particles ----------
+            function createBackground() {
+                const sky = document.querySelector('.night-sky');
+                for (let i = 0; i < 65; i++) {
+                    const star = document.createElement('div');
+                    star.classList.add('star');
+                    const size = Math.random() * 5 + 2;
+                    star.style.width = size + 'px';
+                    star.style.height = size + 'px';
+                    star.style.left = Math.random() * 100 + '%';
+                    star.style.top = Math.random() * 100 + '%';
+                    star.style.animationDelay = Math.random() * 5 + 's';
+                    sky.appendChild(star);
+                }
+                for (let i = 0; i < 30; i++) {
+                    const part = document.createElement('div');
+                    part.classList.add('glow-particle');
+                    part.style.width = (Math.random() * 15 + 5) + 'px';
+                    part.style.height = part.style.width;
+                    part.style.left = Math.random() * 100 + '%';
+                    part.style.top = Math.random() * 100 + '%';
+                    part.style.animationDelay = Math.random() * 6 + 's';
+                    part.style.background = `rgba(255, 210, 130, ${Math.random() * 0.3})`;
+                    sky.appendChild(part);
+                }
+            }
+            createBackground();
+
+            // ---------- fixed times (example for a city, can adjust) ----------
+            const SEHRI_END = { hour: 5, minute: 18 };    // 05:18 AM
+            const IFTAR_TIME = { hour: 18, minute: 42 };  // 6:42 PM
+
+            // ---------- DOM elements ----------
+            const hoursEl = document.getElementById('hours');
+            const minutesEl = document.getElementById('minutes');
+            const secondsEl = document.getElementById('seconds');
+            const phaseMessage = document.getElementById('phaseMessage');
+            const nextPhaseInfo = document.getElementById('nextPhaseInfo');
+            const countdownLabel = document.getElementById('countdownLabel');
+            const rozaDisplay = document.getElementById('rozaDisplay');
+            const modal = document.getElementById('iftarModal');
+            const closeModal = document.getElementById('closeModal');
+            const audio = document.getElementById('soundNotification');
+
+            // ---------- utility: pad number ----------
+            const pad = (n) => (n < 10 ? '0' + n : n);
+
+            // ---------- compute current roza (approx from Ramadan start) ----------
+            function getCurrentRoza() {
+                // Ramadan 2025 approx: let's assume March 1 as first day for demo
+                const today = new Date();
+                const startOfRamadan = new Date(2025, 2, 1); // March 1, 2025
+                const diffTime = today - startOfRamadan;
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                if (diffDays >= 1 && diffDays <= 30) return `🌙 Roza #${diffDays}`;
+                else if (diffDays > 30) return `🌙 Ramadan ongoing (day ${diffDays})`;
+                else return `🌙 Preparing for Ramadan`;
+            }
+            rozaDisplay.innerText = getCurrentRoza();
+
+            // ---------- determine if Sehri phase, Iftar phase, or after Iftar ----------
+            function getTargetTimes(now) {
+                const currentHour = now.getHours();
+                const currentMin = now.getMinutes();
+                const currentSec = now.getSeconds();
+                const currentTimeValue = currentHour * 3600 + currentMin * 60 + currentSec;
+
+                // sehri end time in seconds from midnight
+                const sehriEndSec = SEHRI_END.hour * 3600 + SEHRI_END.minute * 60; // 05:18:00
+                // iftar time in seconds
+                const iftarSec = IFTAR_TIME.hour * 3600 + IFTAR_TIME.minute * 60; // 18:42:00
+
+                let targetPhase = ''; // 'sehri', 'iftar', 'afterIftar'
+                let targetDate = new Date(now);
+
+                if (currentTimeValue < sehriEndSec) {
+                    // before Sehri ends → countdown to Sehri end (still time to eat)
+                    targetPhase = 'sehri';
+                    targetDate.setHours(SEHRI_END.hour, SEHRI_END.minute, 0, 0);
+                } 
+                else if (currentTimeValue < iftarSec) {
+                    // between Sehri end and Iftar → fasting, countdown to Iftar
+                    targetPhase = 'iftar';
+                    targetDate.setHours(IFTAR_TIME.hour, IFTAR_TIME.minute, 0, 0);
+                } 
+                else {
+                    // after Iftar time → countdown to next Sehri end (tomorrow)
+                    targetPhase = 'afterIftar';
+                    targetDate.setDate(targetDate.getDate() + 1);
+                    targetDate.setHours(SEHRI_END.hour, SEHRI_END.minute, 0, 0);
+                }
+
+                return { targetPhase, targetDate: targetDate.getTime() };
+            }
+
+            // ---------- update UI and timer ----------
+            let interval = null;
+            let modalShownForIftar = false; // to avoid repeated popup
+
+            function refreshCountdown() {
+                const now = new Date();
+                const { targetPhase, targetDate } = getTargetTimes(now);
+                const diffMs = targetDate - now.getTime();
+
+                // update phase message & label
+                if (targetPhase === 'sehri') {
+                    phaseMessage.innerText = '🌙 Sehri time (ends soon)';
+                    nextPhaseInfo.innerText = 'Fasting begins at sunrise';
+                    countdownLabel.innerText = '⏳ Time left for Sehri';
+                } else if (targetPhase === 'iftar') {
+                    phaseMessage.innerText = '☀️ Fasting in progress';
+                    nextPhaseInfo.innerText = 'Waiting for Iftar';
+                    countdownLabel.innerText = '⏳ Time until Iftar';
+                } else { // afterIftar
+                    phaseMessage.innerText = '🌟 Iftar completed · next Sehri';
+                    nextPhaseInfo.innerText = 'Prepare for tomorrow’s fast';
+                    countdownLabel.innerText = '⏳ Time until Sehri ends';
+                }
+
+                // handle countdown zero or negative (should not happen because target is in future always)
+                if (diffMs <= 0) {
+                    // extremely rare, but if so, re-run to get next phase
+                    refreshCountdown(); // recursive but safe as condition changes
+                    return;
+                }
+
+                const totalSec = Math.floor(diffMs / 1000);
+                const hrs = Math.floor(totalSec / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+                const secs = totalSec % 60;
+
+                hoursEl.innerText = pad(hrs);
+                minutesEl.innerText = pad(mins);
+                secondsEl.innerText = pad(secs);
+
+                // ---- check if iftar just arrived (only when phase becomes iftar and diff almost 0?) ----
+                // better: detect if it's exactly Iftar time (within 1 second window) and not already shown
+                const nowSeconds = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds();
+                const iftarSeconds = IFTAR_TIME.hour*3600 + IFTAR_TIME.minute*60;
+                if (Math.abs(nowSeconds - iftarSeconds) <= 1 && !modalShownForIftar) {
+                    // but ensure we are not in afterIftar
+                    if (targetPhase === 'iftar' || (targetPhase === 'afterIftar' && nowSeconds >= iftarSeconds && nowSeconds < iftarSeconds+5)) {
+                        modal.classList.add('show');
+                        audio.play().catch(e=>console.log('audio:', e));
+                        modalShownForIftar = true;
+                    }
+                }
+
+                // reset modal flag at the start of new iftar cycle? after midnight? fine.
+                // if day changes, reset flag: but simple: only show once per iftar. after iftar day, new iftar arrives tomorrow. We reset flag after iftar day ends? 
+                // We can reset flag when we cross to pre-sehri next day. 
+                if (targetPhase === 'sehri' && now.getHours() < 5) {
+                    modalShownForIftar = false; // new day, allow iftar popup later
+                }
+            }
+
+            // start interval immediately (auto, no button)
+            interval = setInterval(refreshCountdown, 500);
+            refreshCountdown(); // first draw
+
+            // close modal
+            closeModal.addEventListener('click', () => {
+                modal.classList.remove('show');
+            });
+
+            // optional: click outside closes? we can keep simple
+
+            // extra: update roza at midnight (re-run every hour)
+            setInterval(() => {
+                rozaDisplay.innerText = getCurrentRoza();
+            }, 3600000); // every hour
+        })();
+    </script>
+</body>
+</html>
